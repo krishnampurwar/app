@@ -125,20 +125,16 @@ export async function sendLeadEmail({ name, phone, source }) {
   };
   if (EMAIL_REPLY_TO) payload.contact_email = EMAIL_REPLY_TO;
 
-  const res = await fetch(`${EMAIL_BASE_URL}/api/v1/email/send`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Email-Key": EMAIL_KEY },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const text = (await res.text()).slice(0, 300);
-    console.error(`[email] send failed ${res.status}: ${text}`);
-    throw new Error("failed to send lead email");
-  }
-  const data = await res.json().catch(() => ({}));
-  console.log(`[email] lead emailed to ${LEAD_EMAIL} (${tool}) id=${data.id ?? "?"}`);
-  return data.id ?? null;
-}
+  const res = await fetch("https://api.resend.com/emails", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+  body: JSON.stringify({
+    from: `${EMAIL_FROM_NAME} <krishnam@konverzions.com>`,   // verify your domain in Resend
+    to: [LEAD_EMAIL],
+    subject,
+    html,
+  }),
+});
 
 /**
  * Fire-and-forget: never let a mail hiccup break the visitor's AI result.
