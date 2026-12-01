@@ -12,6 +12,8 @@ import cors from "cors";
 import express from "express";
 import { router as aiRouter } from "./routes/ai.js";
 import { router as leadsRouter } from "./routes/leads.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const app = express();
 const PORT = Number(process.env.PORT || 8001);
@@ -37,6 +39,15 @@ api.use(aiRouter);
 api.use(leadsRouter);
 
 app.use("/api", api);
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.resolve(__dirname, "../frontend/dist");
+
+app.use(express.static(dist));
+// SPA fallback — every non-/api route returns index.html
+app.get(/^\/(?!api).*/, (_req, res) => res.sendFile(path.join(dist, "index.html")));
+
+app.use((req, res) => res.status(404).json({ detail: `No route for ${req.method} ${req.path}` }));
 
 app.use((req, res) => res.status(404).json({ detail: `No route for ${req.method} ${req.path}` }));
 
