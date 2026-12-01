@@ -4,6 +4,8 @@ import { MessageCircle, RefreshCcw } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rupees, waLink } from "@/lib/whatsapp";
+import type { CSSProperties } from "react";
+
 
 // re-exported for page convenience
 export { rupees };
@@ -17,20 +19,46 @@ export function SectionHeading({
   title,
   description,
   center,
+  style,
 }: {
   overline: string;
   title: string;
   description?: string;
   center?: boolean;
+  style?: CSSProperties;
 }) {
   return (
-    <div className={cn("max-w-2xl", center && "mx-auto text-center")}>
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-primary">{overline}</p>
-      <h2 className="mt-2 font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h2>
-      {description ? <p className="mt-3 text-base leading-relaxed text-muted-foreground">{description}</p> : null}
+    <div style={style} className={cn("max-w-2xl", center && "mx-auto text-center")}>
+      <p
+        className={cn(
+          "font-mono text-xs font-semibold uppercase tracking-[0.2em]",
+          !style?.color && "text-primary"
+        )}
+      >
+        {overline}
+      </p>
+      <h2
+        className={cn(
+          "mt-2 font-heading text-3xl font-semibold tracking-tight sm:text-4xl",
+          !style?.color && "text-foreground"
+        )}
+      >
+        {title}
+      </h2>
+      {description ? (
+        <p
+          className={cn(
+            "mt-3 text-base leading-relaxed",
+            !style?.color && "text-muted-foreground"
+          )}
+        >
+          {description}
+        </p>
+      ) : null}
     </div>
   );
 }
+
 
 export function PageHero({
   overline,
