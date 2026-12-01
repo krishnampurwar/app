@@ -129,7 +129,7 @@ export async function sendLeadEmail({ name, phone, source }) {
   method: "POST",
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
   body: JSON.stringify({
-    from: `${EMAIL_FROM_NAME} <krishnam@konverzions.com>`,   // verify your domain in Resend
+    from: `${EMAIL_FROM_NAME} <onboarding@resend.dev>`,   // verify your domain in Resend
     to: [LEAD_EMAIL],
     subject,
     html,
