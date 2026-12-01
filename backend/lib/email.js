@@ -1,21 +1,6 @@
-/**
- * Lead notification email via the managed email proxy.
- *
- * Guardrails honoured (see playbook G1-G5):
- *  G1 from_name is this app's own brand, from EMAIL_FROM_NAME.
- *  G2 no forms/inputs, never asks for credentials.
- *  G3 no links or remote assets in the body at all.
- *  G4 NOT an open relay: the recipient comes from LEAD_EMAIL (server config) and the body
- *     from a fixed server-side template — callers only supply escaped data fields.
- *  G5 transactional only: one email per lead the visitor themselves submitted.
- *
- * Self-hosting swap: set EMAIL_BASE_URL + EMERGENT_EMAIL_KEY to your own provider, or
- * point SMTP at your Hostinger mailbox.
- */
-
-const EMAIL_BASE_URL = process.env.EMAIL_BASE_URL || "https://integrations.emergentagent.com";
-const EMAIL_KEY = process.env.EMERGENT_EMAIL_KEY || "";
+const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 const EMAIL_FROM_NAME = process.env.EMAIL_FROM_NAME || "AJ Heaven's Harvest Nursery";
+const EMAIL_FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS || "leads@ajheavensharvestnursery.com";
 const EMAIL_REPLY_TO = process.env.EMAIL_REPLY_TO || "";
 /** Where every lead goes. Server-side only — never taken from a request. */
 export const LEAD_EMAIL = process.env.LEAD_EMAIL || "krishnam@konverzions.com";
@@ -67,12 +52,12 @@ const SOURCE_LABELS = {
 export const sourceLabel = (source) => SOURCE_LABELS[source] || "Website enquiry";
 
 /**
- * Email one lead to the owner. Keeps to what the owner asked for: name, phone, tool used.
+ * Email one lead to the owner via Resend.
  * Returns the provider message id, or null when email is not configured.
  */
 export async function sendLeadEmail({ name, phone, source }) {
-  if (!EMAIL_KEY) {
-    console.warn("[email] EMERGENT_EMAIL_KEY not set — lead not emailed:", name, phone);
+  if (!RESEND_API_KEY) {
+    console.warn("[email] RESEND_API_KEY not set — lead not emailed:", name, phone);
     return null;
   }
 
@@ -118,23 +103,28 @@ export async function sendLeadEmail({ name, phone, source }) {
   assertSafeEmail(subject, html);
 
   const payload = {
+    from: `${EMAIL_FROM_NAME} <${EMAIL_FROM_ADDRESS}>`,
     to: [LEAD_EMAIL],
     subject,
     html,
-    from_name: EMAIL_FROM_NAME,
   };
-  if (EMAIL_REPLY_TO) payload.contact_email = EMAIL_REPLY_TO;
+  if (EMAIL_REPLY_TO) payload.reply_to = EMAIL_REPLY_TO;
 
-  const res = await fetch(`${EMAIL_BASE_URL}/api/v1/email/send`, {
+  const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Email-Key": EMAIL_KEY },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+    },
     body: JSON.stringify(payload),
   });
+
   if (!res.ok) {
     const text = (await res.text()).slice(0, 300);
     console.error(`[email] send failed ${res.status}: ${text}`);
-    throw new Error("failed to send lead email");
+    throw new Error(`failed to send lead email (${res.status}): ${text}`);
   }
+
   const data = await res.json().catch(() => ({}));
   console.log(`[email] lead emailed to ${LEAD_EMAIL} (${tool}) id=${data.id ?? "?"}`);
   return data.id ?? null;
